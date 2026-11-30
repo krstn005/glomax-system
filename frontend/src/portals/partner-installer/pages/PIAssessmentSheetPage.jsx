@@ -1462,6 +1462,7 @@ export default function PIAssessmentSheetPage() {
                           hint="Add a custom size or extra items. The system works it out next to your estimate."
                         />
                         <CustomEstimate
+                          busy={calcBusy}
                           value={custom}
                           onChange={(next) => {
                             setCustom(next);
