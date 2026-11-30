@@ -734,6 +734,7 @@ export default function PIAssessmentSheetPage() {
   const [outline, setOutline] = useState([]); // [[lat, lng], ...]
   const [calc, setCalc] = useState(null); // { result, key }
   const [calcBusy, setCalcBusy] = useState(false);
+  const calcRun = useRef(0);
   const [calcError, setCalcError] = useState('');
   // Custom (Auto compute): the customer's own size and extra items
   const [custom, setCustom] = useState(emptyCustom());
@@ -949,31 +950,38 @@ export default function PIAssessmentSheetPage() {
   }
 
   // "Calculate": the system works out the roof result from the site data.
-  async function handleCalculate() {
-    setCalcError('');
+  // auto = true: the system re-runs it by itself when the custom request changes.
+  // It stays quiet (no error text) and does not touch the sheet numbers.
+  async function handleCalculate(auto = false) {
+    const fail = (msg) => {
+      if (!auto) setCalcError(msg);
+    };
+    if (!auto) setCalcError('');
     if (outline.length < 3) {
-      setCalcError('Draw the roof outline on the map first (at least 3 corners).');
+      fail('Draw the roof outline on the map first (at least 3 corners).');
       return;
     }
     const tilt = Number(form.roof_tilt_degrees);
     if (form.roof_tilt_degrees === '' || Number.isNaN(tilt) || tilt < 0 || tilt > 60) {
-      setCalcError('Enter the roof tilt from 0 to 60 degrees. Use 0 for a flat roof.');
+      fail('Enter the roof tilt from 0 to 60 degrees. Use 0 for a flat roof.');
       return;
     }
     if (!form.roof_direction) {
-      setCalcError('Pick the direction the roof faces.');
+      fail('Pick the direction the roof faces.');
       return;
     }
     if (!form.shading_level) {
-      setCalcError('Pick how much shade the roof gets.');
+      fail('Pick how much shade the roof gets.');
       return;
     }
     const customProblem = validateCustom(custom);
     if (customProblem) {
-      setCalcError(customProblem);
+      fail(customProblem);
       return;
     }
 
+    const runId = ++calcRun.current;
+    const runKey = calcKey;
     setCalcBusy(true);
     try {
       const result = await previewRoofAssessment(ticket.id, {
@@ -986,7 +994,9 @@ export default function PIAssessmentSheetPage() {
         system_type: form.recommended_system_type,
         custom: customPayload(custom),
       });
-      setCalc({ result, key: calcKey });
+      if (runId !== calcRun.current) return; // a newer run took over
+      setCalc({ result, key: runKey });
+      if (auto) return;
 
       // Fill in the sheet from the result. The numbers can still be changed below.
       const kw = result.recommended_package_kw;
@@ -1004,9 +1014,10 @@ export default function PIAssessmentSheetPage() {
       }));
       setSubmitError('');
     } catch (err) {
-      setCalcError(getErrorMessage(err, 'Could not work out the result. Please check the details and try again.'));
+      if (runId !== calcRun.current) return;
+      if (!auto) setCalcError(getErrorMessage(err, 'Could not work out the result. Please check the details and try again.'));
     } finally {
-      setCalcBusy(false);
+      if (runId === calcRun.current) setCalcBusy(false);
     }
   }
 
@@ -1176,6 +1187,17 @@ export default function PIAssessmentSheetPage() {
   ]);
   const calcFresh = Boolean(calc && calc.key === calcKey);
   const calcStale = Boolean(calc && calc.key !== calcKey);
+
+  // While Custom is on, the estimate updates by itself shortly after the Partner Installer stops typing
+  useEffect(() => {
+    if (!custom.enabled || !form || !ticket) return undefined;
+    if (calc && calc.key === calcKey) return undefined;
+    const timer = setTimeout(() => {
+      handleCalculate(true);
+    }, 800);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calcKey, custom.enabled]);
 
   const checks = form
     ? [
@@ -1451,13 +1473,13 @@ export default function PIAssessmentSheetPage() {
                       <div className="pias-block" id="pias-calc">
                         <BlockTitle title="Roof result" hint="The system measures the roof and works out the best package for it." />
                         <div className="rr-calc-row">
-                          <button type="button" className="rr-calc-btn" onClick={handleCalculate} disabled={calcBusy}>
+                          <button type="button" className="rr-calc-btn" onClick={() => handleCalculate()} disabled={calcBusy}>
                             <Calculator size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />
                             {calcBusy ? 'Calculating...' : calc ? 'Calculate again' : 'Calculate'}
                           </button>
                           <span className="rr-calc-hint">
                             {custom.enabled
-                              ? 'This also works out the custom request.'
+                              ? 'Custom is on, so the estimate updates by itself when you change it.'
                               : 'Fill in the outline and site details first.'}
                           </span>
                         </div>

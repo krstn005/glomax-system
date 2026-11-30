@@ -298,7 +298,7 @@ export default function CustomEstimate({ value, onChange }) {
           </div>
 
           <p className="rce-hint">
-            Press <strong>Calculate</strong> below. The result shows your estimate and the custom request side by side.
+            The result below updates by itself. It shows your estimate and the custom request side by side. You can also press <strong>Calculate</strong>.
           </p>
         </div>
       )}
