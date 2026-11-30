@@ -3,7 +3,7 @@ from rest_framework import serializers
 
 from tickets.models import Ticket
 from .models import Assessment, ProofOfVisitPhoto
-from .roof_engine import RoofEngineError, assess_roof, haversine_m
+from .roof_engine import CustomEstimateError, RoofEngineError, assess_roof, haversine_m
 
 
 class ProofOfVisitPhotoSerializer(serializers.ModelSerializer):
@@ -93,6 +93,8 @@ class RoofPreviewSerializer(serializers.Serializer):
         max_digits=10, decimal_places=2, required=False, allow_null=True, min_value=0
     )
     system_type = serializers.ChoiceField(choices=Assessment.SystemType.choices, required=False)
+    # Custom (auto compute): the customer's own size and extra items. Optional.
+    custom = serializers.JSONField(required=False, allow_null=True)
 
     def run(self, ticket):
         """Runs the roof engine. Returns the result dictionary."""
@@ -107,7 +109,10 @@ class RoofPreviewSerializer(serializers.Serializer):
                 roof_condition=data['roof_condition'],
                 monthly_bill=bill,
                 system_type=data.get('system_type') or ticket.system_type or 'ON_GRID',
+                custom=data.get('custom') or None,
             )
+        except CustomEstimateError as exc:
+            raise serializers.ValidationError({'custom': [str(exc)]})
         except RoofEngineError as exc:
             raise serializers.ValidationError({'roof_outline': [str(exc)]})
 
@@ -133,6 +138,9 @@ class AssessmentCreateSerializer(serializers.ModelSerializer):
     )
     visit_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
     visit_longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
+    # Custom (auto compute): the customer's own size and extra items. Optional.
+    # It is worked out again here and saved inside "calculation" (as "custom").
+    custom_request = serializers.JSONField(required=False, allow_null=True)
 
     class Meta:
         model = Assessment
@@ -153,10 +161,12 @@ class AssessmentCreateSerializer(serializers.ModelSerializer):
             'monthly_bill',
             'visit_latitude',
             'visit_longitude',
+            'custom_request',
         ]
 
     def validate(self, attrs):
         ticket = self.context['ticket']
+        custom = attrs.pop('custom_request', None) or None
         if ticket.status != Ticket.Status.PARTNER_INSTALLER_ASSIGNED:
             raise serializers.ValidationError(
                 "An assessment can only be submitted while the ticket "
@@ -180,7 +190,10 @@ class AssessmentCreateSerializer(serializers.ModelSerializer):
                 roof_condition=attrs['roof_condition'],
                 monthly_bill=bill,
                 system_type=attrs['recommended_system_type'],
+                custom=custom,
             )
+        except CustomEstimateError as exc:
+            raise serializers.ValidationError({'custom_request': [str(exc)]})
         except RoofEngineError as exc:
             raise serializers.ValidationError({'roof_outline': [str(exc)]})
         self._result = result

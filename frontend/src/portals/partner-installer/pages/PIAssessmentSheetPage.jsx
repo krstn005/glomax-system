@@ -42,6 +42,7 @@ import {
 import PILayout from '../components/PILayout';
 import RoofMap, { distanceMeters } from '../../../components/RoofMap';
 import RoofResult from '../../../components/RoofResult';
+import CustomEstimate, { emptyCustom, mergeCustom, customPayload, validateCustom } from '../../../components/CustomEstimate';
 import { getInstallerTickets, submitAssessment, previewRoofAssessment } from '../../../api/piTickets';
 import '../styles/pi-assessment-sheet.css';
 
@@ -235,10 +236,11 @@ async function loadDraft(ticketId) {
   }
 }
 
-async function saveDraft(ticketId, form, photos, outline = []) {
+async function saveDraft(ticketId, form, photos, outline = [], custom = null) {
   const draft = {
     form,
     outline,
+    custom,
     photos: photos.map((p) => ({ file: p.file, name: p.name })),
     savedAt: Date.now(),
   };
@@ -278,8 +280,8 @@ function mergeDraftForm(startForm, savedForm) {
 }
 
 // Has anything been typed or added since the sheet first opened?
-function hasChanges(form, startForm, photos, outline = []) {
-  if (photos.length > 0 || outline.length > 0) return true;
+function hasChanges(form, startForm, photos, outline = [], custom = null) {
+  if (photos.length > 0 || outline.length > 0 || custom?.enabled) return true;
   return Object.keys(startForm).some((key) => form[key] !== startForm[key]);
 }
 
@@ -723,6 +725,8 @@ export default function PIAssessmentSheetPage() {
   const [calc, setCalc] = useState(null); // { result, key }
   const [calcBusy, setCalcBusy] = useState(false);
   const [calcError, setCalcError] = useState('');
+  // Custom (Auto compute): the customer's own size and extra items
+  const [custom, setCustom] = useState(emptyCustom());
   // Where the Partner Installer is now (location check)
   const [geo, setGeo] = useState(null); // { lat, lng, accuracy, distance }
   const [geoBusy, setGeoBusy] = useState(false);
@@ -761,6 +765,7 @@ export default function PIAssessmentSheetPage() {
           let nextForm = fresh;
           let nextPhotos = [];
           let nextOutline = [];
+          let nextCustom = emptyCustom();
           let savedAt = null;
 
           if (found.status === 'PI_ASSIGNED' && !found.assessment) {
@@ -784,6 +789,7 @@ export default function PIAssessmentSheetPage() {
                     .slice(0, 40)
                     .map((p) => [Number(p[0]), Number(p[1])])
                 : [];
+              nextCustom = mergeCustom(draft.custom);
             }
           } else {
             // Already sent or no longer this installer's job: an old draft is not needed
@@ -795,6 +801,7 @@ export default function PIAssessmentSheetPage() {
           setForm(nextForm);
           setPhotos(toItems(nextPhotos));
           setOutline(nextOutline);
+          setCustom(nextCustom);
           setRestoredAt(savedAt);
           setDraftSavedAt(savedAt);
           draftReady.current = true;
@@ -832,7 +839,7 @@ export default function PIAssessmentSheetPage() {
       return undefined;
     }
 
-    if (!hasChanges(form, startForm, photos, outline)) {
+    if (!hasChanges(form, startForm, photos, outline, custom)) {
       // Back to a blank sheet: nothing worth keeping
       clearDraft(ticket.id);
       setDraftSavedAt(null);
@@ -843,7 +850,7 @@ export default function PIAssessmentSheetPage() {
     let stopped = false;
     setDraftSaving(true);
     const timer = setTimeout(async () => {
-      const savedAt = await saveDraft(ticket.id, form, photos, outline);
+      const savedAt = await saveDraft(ticket.id, form, photos, outline, custom);
       if (stopped) return;
       setDraftSaving(false);
       if (savedAt) setDraftSavedAt(savedAt);
@@ -853,18 +860,18 @@ export default function PIAssessmentSheetPage() {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [form, photos, outline, startForm, canEditNow, ticket]);
+  }, [form, photos, outline, custom, startForm, canEditNow, ticket]);
 
   // Save right away when the app is put in the background or the tab closes,
   // so the last few keystrokes are not lost
   const latest = useRef({});
-  latest.current = { ticket, form, startForm, photos, outline, canEditNow };
+  latest.current = { ticket, form, startForm, photos, outline, custom, canEditNow };
 
   useEffect(() => {
     function saveNow() {
-      const { ticket: t, form: f, startForm: s, photos: p, outline: o, canEditNow: ok } = latest.current;
-      if (!draftReady.current || !ok || !f || !s || !hasChanges(f, s, p, o)) return;
-      saveDraft(t.id, f, p, o);
+      const { ticket: t, form: f, startForm: s, photos: p, outline: o, custom: cu, canEditNow: ok } = latest.current;
+      if (!draftReady.current || !ok || !f || !s || !hasChanges(f, s, p, o, cu)) return;
+      saveDraft(t.id, f, p, o, cu);
     }
     const onVisibility = () => document.visibilityState === 'hidden' && saveNow();
     document.addEventListener('visibilitychange', onVisibility);
@@ -882,6 +889,7 @@ export default function PIAssessmentSheetPage() {
     setPhotos([]);
     setForm(startForm);
     setOutline([]);
+    setCustom(emptyCustom());
     setCalc(null);
     setRestoredAt(null);
     setDraftSavedAt(null);
@@ -950,6 +958,11 @@ export default function PIAssessmentSheetPage() {
       setCalcError('Pick how much shade the roof gets.');
       return;
     }
+    const customProblem = validateCustom(custom);
+    if (customProblem) {
+      setCalcError(customProblem);
+      return;
+    }
 
     setCalcBusy(true);
     try {
@@ -961,6 +974,7 @@ export default function PIAssessmentSheetPage() {
         roof_condition: form.roof_condition,
         monthly_bill: form.monthly_bill || null,
         system_type: form.recommended_system_type,
+        custom: customPayload(custom),
       });
       setCalc({ result, key: calcKey });
 
@@ -1041,6 +1055,11 @@ export default function PIAssessmentSheetPage() {
       setSubmitError('Please enter the roof tilt, direction and shade.');
       return;
     }
+    const customProblem = validateCustom(custom);
+    if (customProblem) {
+      setSubmitError(customProblem);
+      return;
+    }
     if (!calcFresh) {
       setSubmitError('Please press Calculate to get the roof result before submitting.');
       return;
@@ -1090,6 +1109,8 @@ export default function PIAssessmentSheetPage() {
       formData.append('roof_direction', form.roof_direction);
       formData.append('shading_level', form.shading_level);
       if (form.monthly_bill) formData.append('monthly_bill', form.monthly_bill);
+      const customData = customPayload(custom);
+      if (customData) formData.append('custom_request', JSON.stringify(customData));
 
       // Location check: send where the phone is now (if allowed)
       const position =
@@ -1141,6 +1162,7 @@ export default function PIAssessmentSheetPage() {
     form?.roof_condition,
     form?.monthly_bill,
     form?.recommended_system_type,
+    customPayload(custom),
   ]);
   const calcFresh = Boolean(calc && calc.key === calcKey);
   const calcStale = Boolean(calc && calc.key !== calcKey);
@@ -1345,6 +1367,7 @@ export default function PIAssessmentSheetPage() {
                             setSubmitError('');
                           }}
                           referencePin={ticketPin}
+                          address={ticket.property_address || ''}
                           height={380}
                         />
                       </div>
@@ -1398,6 +1421,14 @@ export default function PIAssessmentSheetPage() {
                           onChange={(v) => handleFieldChange('shading_level', v)}
                         />
                       </div>
+
+                      <CustomEstimate
+                        value={custom}
+                        onChange={(next) => {
+                          setCustom(next);
+                          setSubmitError('');
+                        }}
+                      />
 
                       <div className="rr-calc-row" id="pias-calc">
                         <button type="button" className="rr-calc-btn" onClick={handleCalculate} disabled={calcBusy}>
