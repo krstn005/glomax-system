@@ -415,7 +415,7 @@
 .pias-tracker-steps {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1948,5 +1948,161 @@
 
   .pias-modal-actions {
     flex-direction: column-reverse;
+  }
+}
+
+
+/* ==========================================================
+   Roomier layout: more space between the parts of each step
+   ========================================================== */
+
+.pias-stack {
+  gap: 24px;
+}
+
+.pias-main,
+.pias-side,
+.pias-form {
+  gap: 24px;
+}
+
+.pias-layout {
+  gap: 24px;
+}
+
+.pias-card {
+  padding: 28px 30px;
+}
+
+.pias-section-title {
+  margin: 0 0 8px;
+  padding-bottom: 20px;
+}
+
+/* A group of fields inside a step card */
+.pias-block {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid #eef1f6;
+  scroll-margin-top: 16px;
+}
+
+.pias-section-title + .pias-block {
+  margin-top: 20px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.pias-block-head h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #0d1f3c;
+}
+
+.pias-block-head p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6b7280;
+}
+
+/* Inside a group the groups already give the spacing */
+.pias-block .pias-gap-top,
+.pias-block .rce-box,
+.pias-block .rr-calc-row {
+  margin-top: 0;
+}
+
+.pias-block .pias-numbers {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.pias-block .rr-field-grid {
+  margin-top: 0;
+  gap: 18px 20px;
+}
+
+.pias-block .rr-stale,
+.pias-block .rr-error,
+.pias-block .rr-geo {
+  margin: 0;
+}
+
+.pias-form-field {
+  gap: 10px;
+}
+
+.pias-chips {
+  gap: 10px;
+}
+
+.pias-form-grid {
+  gap: 22px 22px;
+}
+
+.pias-numbers {
+  gap: 20px;
+}
+
+/* The Calculate button sits in its own soft panel */
+.rr-calc-row {
+  padding: 16px 18px;
+  border: 1px solid #e8ecf2;
+  border-radius: 14px;
+  background: #f8fafc;
+  gap: 14px;
+}
+
+.pias-block .rr-card {
+  margin-top: 4px;
+}
+
+/* The map card, checklist and customer card breathe a little more too */
+.pias-side .pias-card {
+  padding: 24px;
+}
+
+.pias-tracker {
+  padding: 24px 28px;
+}
+
+@container pias-page (max-width: 860px) {
+  .pias-stack,
+  .pias-layout,
+  .pias-main,
+  .pias-side,
+  .pias-form {
+    gap: 20px;
+  }
+}
+
+@container pias-page (max-width: 620px) {
+  .pias-card {
+    padding: 22px 18px;
+  }
+
+  .pias-tracker {
+    padding: 20px 16px;
+  }
+
+  .pias-block {
+    gap: 16px;
+    margin-top: 24px;
+    padding-top: 24px;
+  }
+
+  .rr-calc-row {
+    padding: 14px;
+  }
+
+  .rr-calc-btn {
+    width: 100%;
   }
 }

@@ -318,6 +318,16 @@ function isPositive(value) {
   return Number(value) > 0;
 }
 
+// Small heading that groups the fields inside a step card
+function BlockTitle({ title, hint }) {
+  return (
+    <div className="pias-block-head">
+      <h3>{title}</h3>
+      {hint && <p>{hint}</p>}
+    </div>
+  );
+}
+
 function SectionTitle({ icon: Icon, step, tone = 'navy', title, subtitle, done }) {
   return (
     <div className="pias-section-title">
@@ -1357,8 +1367,8 @@ export default function PIAssessmentSheetPage() {
                         done={checks[0]?.done && checks[1]?.done}
                       />
 
-                      <div className="pias-form-field">
-                        <span className="pias-label">Roof outline</span>
+                      <div className="pias-block">
+                        <BlockTitle title="Roof outline" hint="Tap each corner of the roof on the satellite map." />
                         <RoofMap
                           mode="outline"
                           outline={outline}
@@ -1372,112 +1382,124 @@ export default function PIAssessmentSheetPage() {
                         />
                       </div>
 
-                      <div className="rr-field-grid">
+                      <div className="pias-block">
+                        <BlockTitle title="Site details" hint="What you see and measure at the property." />
+                        <div className="rr-field-grid">
+                          <div className="pias-form-field">
+                            <label htmlFor="pias-tilt">Roof Tilt</label>
+                            <UnitInput
+                              id="pias-tilt"
+                              icon={Compass}
+                              unit="degrees"
+                              type="number"
+                              step="0.5"
+                              min="0"
+                              max="60"
+                              placeholder="e.g. 15 (0 if flat)"
+                              value={form.roof_tilt_degrees}
+                              onChange={(e) => handleFieldChange('roof_tilt_degrees', e.target.value)}
+                            />
+                          </div>
+                          <div className="pias-form-field">
+                            <label htmlFor="pias-bill">Customer's Monthly Bill</label>
+                            <UnitInput
+                              id="pias-bill"
+                              icon={Wallet}
+                              unit="pesos"
+                              type="number"
+                              min="0"
+                              placeholder="e.g. 5000"
+                              value={form.monthly_bill}
+                              onChange={(e) => handleFieldChange('monthly_bill', e.target.value)}
+                            />
+                          </div>
+                        </div>
                         <div className="pias-form-field">
-                          <label htmlFor="pias-tilt">Roof Tilt</label>
-                          <UnitInput
-                            id="pias-tilt"
-                            icon={Compass}
-                            unit="degrees"
-                            type="number"
-                            step="0.5"
-                            min="0"
-                            max="60"
-                            placeholder="e.g. 15 (0 if flat)"
-                            value={form.roof_tilt_degrees}
-                            onChange={(e) => handleFieldChange('roof_tilt_degrees', e.target.value)}
+                          <span className="pias-label">Direction the roof faces</span>
+                          <ChipGroup
+                            name="Roof direction"
+                            options={DIRECTION_OPTIONS}
+                            value={form.roof_direction}
+                            onChange={(v) => handleFieldChange('roof_direction', v)}
                           />
                         </div>
                         <div className="pias-form-field">
-                          <label htmlFor="pias-bill">Customer's Monthly Bill</label>
-                          <UnitInput
-                            id="pias-bill"
-                            icon={Wallet}
-                            unit="pesos"
-                            type="number"
-                            min="0"
-                            placeholder="e.g. 5000"
-                            value={form.monthly_bill}
-                            onChange={(e) => handleFieldChange('monthly_bill', e.target.value)}
+                          <span className="pias-label">Shade on the roof</span>
+                          <ChipGroup
+                            name="Shade on the roof"
+                            options={SHADING_OPTIONS}
+                            value={form.shading_level}
+                            onChange={(v) => handleFieldChange('shading_level', v)}
                           />
                         </div>
                       </div>
 
-                      <div className="pias-form-field pias-gap-top">
-                        <span className="pias-label">Direction the roof faces</span>
-                        <ChipGroup
-                          name="Roof direction"
-                          options={DIRECTION_OPTIONS}
-                          value={form.roof_direction}
-                          onChange={(v) => handleFieldChange('roof_direction', v)}
+                      <div className="pias-block">
+                        <BlockTitle
+                          title="Customer wants more? (optional)"
+                          hint="Add a custom size or extra items. The system works it out next to your estimate."
+                        />
+                        <CustomEstimate
+                          value={custom}
+                          onChange={(next) => {
+                            setCustom(next);
+                            setSubmitError('');
+                          }}
                         />
                       </div>
-                      <div className="pias-form-field pias-gap-top">
-                        <span className="pias-label">Shade on the roof</span>
-                        <ChipGroup
-                          name="Shade on the roof"
-                          options={SHADING_OPTIONS}
-                          value={form.shading_level}
-                          onChange={(v) => handleFieldChange('shading_level', v)}
-                        />
+
+                      <div className="pias-block" id="pias-calc">
+                        <BlockTitle title="Roof result" hint="The system measures the roof and works out the best package for it." />
+                        <div className="rr-calc-row">
+                          <button type="button" className="rr-calc-btn" onClick={handleCalculate} disabled={calcBusy}>
+                            <Calculator size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />
+                            {calcBusy ? 'Calculating...' : calc ? 'Calculate again' : 'Calculate'}
+                          </button>
+                          <span className="rr-calc-hint">
+                            {custom.enabled
+                              ? 'This also works out the custom request.'
+                              : 'Fill in the outline and site details first.'}
+                          </span>
+                        </div>
+                        {calcError && <p className="rr-error">{calcError}</p>}
+                        {calc && <RoofResult result={calc.result} stale={calcStale} />}
                       </div>
 
-                      <CustomEstimate
-                        value={custom}
-                        onChange={(next) => {
-                          setCustom(next);
-                          setSubmitError('');
-                        }}
-                      />
-
-                      <div className="rr-calc-row" id="pias-calc">
-                        <button type="button" className="rr-calc-btn" onClick={handleCalculate} disabled={calcBusy}>
-                          <Calculator size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />
-                          {calcBusy ? 'Calculating...' : calc ? 'Calculate again' : 'Calculate'}
-                        </button>
-                        <span className="rr-calc-hint">
-                          The system measures the roof and works out the best package for it.
-                        </span>
-                      </div>
-                      {calcError && <p className="rr-error">{calcError}</p>}
-                      {calc && (
-                        <div className="pias-gap-top">
-                          <RoofResult result={calc.result} stale={calcStale} />
-                        </div>
-                      )}
-
-                      <div className="pias-form-grid pias-gap-top">
-                        <div className="pias-form-field">
-                          <label htmlFor="pias-area">Estimated Roof Area</label>
-                          <UnitInput
-                            id="pias-area"
-                            icon={Ruler}
-                            unit="sq.m"
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            placeholder="e.g. 60"
-                            value={form.estimated_roof_area_sqm}
-                            onChange={(e) => handleFieldChange('estimated_roof_area_sqm', e.target.value)}
-                          />
-                        </div>
-                        <div className="pias-form-field">
-                          <span className="pias-label">Roof Condition</span>
-                          <ChipGroup
-                            name="Roof Condition"
-                            options={ROOF_CONDITION_OPTIONS}
-                            value={form.roof_condition}
-                            onChange={(v) => handleFieldChange('roof_condition', v)}
-                          />
-                        </div>
-                        <div className="pias-form-field wide">
-                          <span className="pias-label">Roof Type</span>
-                          <ChipGroup
-                            name="Roof Type"
-                            options={ROOF_TYPE_OPTIONS}
-                            value={form.roof_type}
-                            onChange={(v) => handleFieldChange('roof_type', v)}
-                          />
+                      <div className="pias-block">
+                        <BlockTitle title="Roof details" hint="Filled in from the result. You can change them." />
+                        <div className="pias-form-grid">
+                          <div className="pias-form-field">
+                            <label htmlFor="pias-area">Estimated Roof Area</label>
+                            <UnitInput
+                              id="pias-area"
+                              icon={Ruler}
+                              unit="sq.m"
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="e.g. 60"
+                              value={form.estimated_roof_area_sqm}
+                              onChange={(e) => handleFieldChange('estimated_roof_area_sqm', e.target.value)}
+                            />
+                          </div>
+                          <div className="pias-form-field">
+                            <span className="pias-label">Roof Condition</span>
+                            <ChipGroup
+                              name="Roof Condition"
+                              options={ROOF_CONDITION_OPTIONS}
+                              value={form.roof_condition}
+                              onChange={(v) => handleFieldChange('roof_condition', v)}
+                            />
+                          </div>
+                          <div className="pias-form-field wide">
+                            <span className="pias-label">Roof Type</span>
+                            <ChipGroup
+                              name="Roof Type"
+                              options={ROOF_TYPE_OPTIONS}
+                              value={form.roof_type}
+                              onChange={(v) => handleFieldChange('roof_type', v)}
+                            />
+                          </div>
                         </div>
                       </div>
                     </section>
@@ -1490,26 +1512,28 @@ export default function PIAssessmentSheetPage() {
                         subtitle="Filled in from the roof result. Change it only if you have a reason, and write it in the notes."
                         done={checks[2]?.done && checks[3]?.done}
                       />
-                      <div className="pias-form-field">
-                        <span className="pias-label">Recommended Package</span>
+
+                      <div className="pias-block">
+                        <BlockTitle title="Recommended package" />
                         <PackagePicker
                           value={form.package_kw}
                           onChange={handlePackageChange}
                           customerKw={customerPackageKw(ticket)}
                           systemKw={calcFresh ? calc.result.recommended_package_kw : null}
                         />
+                        {calcFresh &&
+                          calc.result.recommended_package_kw &&
+                          form.package_kw &&
+                          Number(form.package_kw) !== calc.result.recommended_package_kw && (
+                            <p className="rr-stale">
+                              The system suggested {calc.result.recommended_package_kw}KW, but you picked {form.package_kw}KW.
+                              Please write the reason in the notes so Staff understand.
+                            </p>
+                          )}
                       </div>
-                      {calcFresh &&
-                        calc.result.recommended_package_kw &&
-                        form.package_kw &&
-                        Number(form.package_kw) !== calc.result.recommended_package_kw && (
-                          <p className="rr-stale pias-gap-top">
-                            The system suggested {calc.result.recommended_package_kw}KW, but you picked {form.package_kw}KW.
-                            Please write the reason in the notes so Staff understand.
-                          </p>
-                        )}
-                      <div className="pias-form-field pias-gap-top">
-                        <span className="pias-label">System Type</span>
+
+                      <div className="pias-block">
+                        <BlockTitle title="System type" />
                         <ChipGroup
                           name="System Type"
                           options={SYSTEM_TYPE_OPTIONS}
@@ -1518,47 +1542,50 @@ export default function PIAssessmentSheetPage() {
                         />
                       </div>
 
-                      <div className="pias-numbers" id="pias-step-numbers">
-                        <div className="pias-form-field">
-                          <label htmlFor="pias-capacity">Rated Capacity</label>
-                          <UnitInput
-                            id="pias-capacity"
-                            icon={Zap}
-                            unit="kW"
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            placeholder="e.g. 6"
-                            value={form.rated_capacity_kw}
-                            onChange={(e) => handleFieldChange('rated_capacity_kw', e.target.value)}
-                          />
-                        </div>
-                        <div className="pias-form-field">
-                          <label htmlFor="pias-panels">Solar Panels</label>
-                          <UnitInput
-                            id="pias-panels"
-                            icon={LayoutGrid}
-                            unit="pcs"
-                            type="number"
-                            min="0"
-                            placeholder="e.g. 12"
-                            value={form.number_of_solar_panels}
-                            onChange={(e) => handleFieldChange('number_of_solar_panels', e.target.value)}
-                          />
-                        </div>
-                        <div className="pias-form-field">
-                          <label htmlFor="pias-inverter">Inverter Size</label>
-                          <UnitInput
-                            id="pias-inverter"
-                            icon={Cpu}
-                            unit="kW"
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            placeholder="e.g. 5"
-                            value={form.inverter_size_kw}
-                            onChange={(e) => handleFieldChange('inverter_size_kw', e.target.value)}
-                          />
+                      <div className="pias-block" id="pias-step-numbers">
+                        <BlockTitle title="System numbers" hint="Capacity, number of panels and inverter size." />
+                        <div className="pias-numbers">
+                          <div className="pias-form-field">
+                            <label htmlFor="pias-capacity">Rated Capacity</label>
+                            <UnitInput
+                              id="pias-capacity"
+                              icon={Zap}
+                              unit="kW"
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="e.g. 6"
+                              value={form.rated_capacity_kw}
+                              onChange={(e) => handleFieldChange('rated_capacity_kw', e.target.value)}
+                            />
+                          </div>
+                          <div className="pias-form-field">
+                            <label htmlFor="pias-panels">Solar Panels</label>
+                            <UnitInput
+                              id="pias-panels"
+                              icon={LayoutGrid}
+                              unit="pcs"
+                              type="number"
+                              min="0"
+                              placeholder="e.g. 12"
+                              value={form.number_of_solar_panels}
+                              onChange={(e) => handleFieldChange('number_of_solar_panels', e.target.value)}
+                            />
+                          </div>
+                          <div className="pias-form-field">
+                            <label htmlFor="pias-inverter">Inverter Size</label>
+                            <UnitInput
+                              id="pias-inverter"
+                              icon={Cpu}
+                              unit="kW"
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="e.g. 5"
+                              value={form.inverter_size_kw}
+                              onChange={(e) => handleFieldChange('inverter_size_kw', e.target.value)}
+                            />
+                          </div>
                         </div>
                       </div>
                     </section>
@@ -1571,8 +1598,9 @@ export default function PIAssessmentSheetPage() {
                         subtitle="Photos show Staff that the visit happened."
                         done={checks[4]?.done}
                       />
-                      <div className="pias-form-field">
-                        <span className="pias-label">Proof of Visit Photos</span>
+
+                      <div className="pias-block">
+                        <BlockTitle title="Proof of Visit photos" />
                         <PhotoPicker
                           items={photos}
                           min={PROOF_MIN}
@@ -1583,8 +1611,9 @@ export default function PIAssessmentSheetPage() {
                           hint={`Attach ${PROOF_MIN} or ${PROOF_MAX} photos of the roof or site. JPG or PNG.`}
                         />
                       </div>
-                      <div className="pias-form-field pias-gap-top">
-                        <span className="pias-label">Location check</span>
+
+                      <div className="pias-block">
+                        <BlockTitle title="Location check" />
                         <div
                           className={`rr-geo ${
                             geo && geo.distance != null ? (geo.distance <= GEOFENCE_RADIUS_M ? 'ok' : 'far') : ''
@@ -1607,22 +1636,23 @@ export default function PIAssessmentSheetPage() {
                         {geoError && <p className="rr-error">{geoError}</p>}
                       </div>
 
-                      <div className="pias-form-field pias-gap-top">
-                        <label htmlFor="pias-notes">
-                          Notes <span className="pias-optional">(optional)</span>
-                        </label>
-                        <textarea
-                          id="pias-notes"
-                          className="pias-textarea"
-                          maxLength={NOTES_MAX}
-                          rows={3}
-                          placeholder="Anything Staff should know, like shading, roof access, or wiring concerns..."
-                          value={form.notes}
-                          onChange={(e) => handleFieldChange('notes', e.target.value)}
-                        />
-                        <span className="pias-counter">
-                          {form.notes.length} / {NOTES_MAX}
-                        </span>
+                      <div className="pias-block">
+                        <BlockTitle title="Notes (optional)" />
+                        <div className="pias-form-field">
+                          <textarea
+                            id="pias-notes"
+                            className="pias-textarea"
+                            maxLength={NOTES_MAX}
+                            rows={3}
+                            aria-label="Notes"
+                            placeholder="Anything Staff should know, like shading, roof access, or wiring concerns..."
+                            value={form.notes}
+                            onChange={(e) => handleFieldChange('notes', e.target.value)}
+                          />
+                          <span className="pias-counter">
+                            {form.notes.length} / {NOTES_MAX}
+                          </span>
+                        </div>
                       </div>
                     </section>
                   </form>

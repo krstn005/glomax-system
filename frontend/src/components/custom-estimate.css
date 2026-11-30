@@ -2,7 +2,7 @@
    and the result block inside RoofResult (rr-custom) */
 
 .rce-box {
-  margin-top: 16px;
+  margin-top: 0;
   border: 1px solid #d7deea;
   border-radius: 14px;
   background: #fff;
@@ -173,6 +173,7 @@
 }
 .rce-row input,
 .rce-field textarea {
+  box-sizing: border-box;
   border: 1px solid #c3cde0;
   border-radius: 10px;
   background: #fff;
