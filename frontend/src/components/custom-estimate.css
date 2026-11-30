@@ -103,7 +103,7 @@
 }
 .rce-seg {
   display: inline-flex;
-  flex-wrap: wrap;
+  max-width: 100%;
   border: 1px solid #c3cde0;
   border-radius: 10px;
   overflow: hidden;
@@ -260,19 +260,30 @@
 }
 
 @media (max-width: 640px) {
+  .rce-seg {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+  .rce-seg button + button {
+    border-top: 1px solid #c3cde0;
+  }
+  /* Each extra item becomes a small card so nothing is squeezed */
   .rce-row {
-    grid-template-columns: minmax(0, 1fr) 70px;
+    grid-template-columns: 78px minmax(0, 1fr) auto 34px;
+    grid-template-areas:
+      'name name name remove'
+      'qty unit line line';
+    padding: 12px;
+    border: 1px solid #e8ecf2;
+    border-radius: 12px;
+    background: #f8fafc;
   }
-  .rce-row .rce-unit {
-    grid-column: 1 / 2;
-  }
-  .rce-row .rce-line {
-    grid-column: 2 / 3;
-  }
-  .rce-row .rce-remove {
-    grid-column: 2 / 3;
-    justify-self: end;
-  }
+  .rce-row .rce-name { grid-area: name; }
+  .rce-row .rce-qty { grid-area: qty; }
+  .rce-row .rce-unit { grid-area: unit; }
+  .rce-row .rce-line { grid-area: line; }
+  .rce-row .rce-remove { grid-area: remove; }
   .rce-head {
     align-items: flex-start;
   }

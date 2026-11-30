@@ -14,7 +14,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   background: #f4f7fb;
   border-bottom: 1px solid #d7deea;
 }
@@ -66,21 +66,46 @@
   width: 100%;
   z-index: 0;
 }
-.rm-help {
-  margin: 0;
-  padding: 10px 12px;
-  font-size: 13px;
-  color: #3b4a68;
+.rm-foot {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 16px;
   background: #f4f7fb;
   border-top: 1px solid #d7deea;
 }
-.rm-note {
+.rm-help {
   margin: 0;
-  padding: 8px 12px;
-  font-size: 13px;
-  color: #92400e;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #2d3b57;
+}
+.rm-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 14px;
+  padding: 10px 12px;
+  border: 1px solid #f5dfae;
+  border-radius: 10px;
   background: #fff7e6;
-  border-top: 1px solid #f5dfae;
+  color: #92400e;
+}
+.rm-note p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.rm-note-dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
 }
 .rm-pin {
   background: none;
@@ -133,11 +158,11 @@
 }
 .rm-imagery {
   margin: 0;
-  padding: 8px 12px;
+  padding-top: 8px;
+  border-top: 1px dashed #c3cde0;
   font-size: 12.5px;
+  line-height: 1.45;
   color: #51607e;
-  background: #f4f7fb;
-  border-top: 1px solid #d7deea;
 }
 
 /* ---------- Results ---------- */

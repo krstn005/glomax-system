@@ -461,6 +461,13 @@ export default function RoofMap({
         {busy && <span className="rm-busy">Please wait...</span>}
       </div>
 
+      {note && (
+        <div className="rm-note" role="status">
+          <span className="rm-note-dot" aria-hidden="true">!</span>
+          <p>{note}</p>
+        </div>
+      )}
+
       <div className="rm-stage">
         <div className="rm-box" style={{ height }} ref={boxRef} />
         {mode === 'outline' && cornerCount >= 3 && (
@@ -471,21 +478,22 @@ export default function RoofMap({
         )}
       </div>
 
-      <p className="rm-help">
-        {mode === 'pin'
-          ? pin
-            ? 'Pin saved. Drag the pin or tap another spot to move it.'
-            : 'Type your address above, or tap the map on top of your roof. Then check that the pin is on your roof. You can drag it.'
-          : cornerCount < 3
-          ? `Tap each corner of the roof, one by one, to draw its outline (${cornerCount} so far, at least 3). Zoom in for a better fit.`
-          : `Outline has ${cornerCount} corners. Flat area from above: ${area.toFixed(1)} sq.m. Drag a corner to fix it.`}
-      </p>
-      {mode === 'outline' && (
-        <p className="rm-imagery">
-          Satellite pictures can be a few years old. If the roof looks different on site, measure it on the roof and enter the area by hand.
+      <div className="rm-foot">
+        <p className="rm-help">
+          {mode === 'pin'
+            ? pin
+              ? 'Pin saved. Drag the pin or tap another spot to move it.'
+              : 'Type your address above, or tap the map on top of your roof. Then check that the pin is on your roof. You can drag it.'
+            : cornerCount < 3
+            ? `Tap each corner of the roof, one by one, to draw its outline (${cornerCount} so far, at least 3). Zoom in for a better fit.`
+            : `Outline has ${cornerCount} corners. Flat area from above: ${area.toFixed(1)} sq.m. Drag a corner to fix it.`}
         </p>
-      )}
-      {note && <p className="rm-note">{note}</p>}
+        {mode === 'outline' && (
+          <p className="rm-imagery">
+            Satellite pictures can be a few years old. If the roof looks different on site, measure it on the roof and enter the area by hand.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
