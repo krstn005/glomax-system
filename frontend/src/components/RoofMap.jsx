@@ -327,6 +327,51 @@ export default function RoofMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, JSON.stringify(outline)]);
 
+  // Outline mode: no customer pin and nothing drawn yet. Open the map on the address.
+  useEffect(() => {
+    if (mode !== 'outline') return undefined;
+    const clean = (address || '').trim();
+    if (clean.length < 5) return undefined;
+    if (propsRef.current.referencePin) return undefined;
+    if (propsRef.current.outline?.length) return undefined;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setBusy(true);
+      try {
+        let hit = null;
+        const tries = addressTries(clean);
+        for (let i = 0; i < tries.length && !hit; i += 1) {
+          if (i > 0) await sleep(1100);
+          if (controller.signal.aborted) return;
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ph&q=${encodeURIComponent(tries[i])}`,
+            { signal: controller.signal },
+          );
+          const data = await res.json();
+          hit = Array.isArray(data) ? data[0] : null;
+        }
+        if (hit && mapRef.current) {
+          mapRef.current.setView([Number(hit.lat), Number(hit.lon)], 19);
+          setNote('The customer did not pin the roof. The map moved to the typed address, which may be a few houses off. Find the right roof before you draw.');
+        } else {
+          setNote('We could not find the address on the map. Search for the roof by hand, or enter the roof area by hand below.');
+        }
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          setNote('The map could not look up the address. Find the roof by hand, or enter the roof area by hand below.');
+        }
+      }
+      setBusy(false);
+    }, 600);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, address, referencePin?.lat, referencePin?.lng]);
+
   // Pin mode: the customer typed an address. Wait a moment, then move the pin there.
   useEffect(() => {
     if (mode !== 'pin') return undefined;
@@ -416,7 +461,15 @@ export default function RoofMap({
         {busy && <span className="rm-busy">Please wait...</span>}
       </div>
 
-      <div className="rm-box" style={{ height }} ref={boxRef} />
+      <div className="rm-stage">
+        <div className="rm-box" style={{ height }} ref={boxRef} />
+        {mode === 'outline' && cornerCount >= 3 && (
+          <div className="rm-live" aria-live="polite">
+            <span>Roof area</span>
+            <strong>{area.toFixed(1)} sq.m</strong>
+          </div>
+        )}
+      </div>
 
       <p className="rm-help">
         {mode === 'pin'
@@ -427,6 +480,11 @@ export default function RoofMap({
           ? `Tap each corner of the roof, one by one, to draw its outline (${cornerCount} so far, at least 3). Zoom in for a better fit.`
           : `Outline has ${cornerCount} corners. Flat area from above: ${area.toFixed(1)} sq.m. Drag a corner to fix it.`}
       </p>
+      {mode === 'outline' && (
+        <p className="rm-imagery">
+          Satellite pictures can be a few years old. If the roof looks different on site, measure it on the roof and enter the area by hand.
+        </p>
+      )}
       {note && <p className="rm-note">{note}</p>}
     </div>
   );
